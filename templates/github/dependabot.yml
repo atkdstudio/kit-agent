@@ -1,0 +1,19 @@
+# Weekly updates. Dependabot waits 3 days after a release by default, and does
+# not wait for security fixes. Major versions come in their own PR.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      small:
+        update-types: [minor, patch]
+  # Add one block per package manager in this repo, for example:
+  # - package-ecosystem: npm
+  #   directory: /
+  #   schedule:
+  #     interval: weekly
+  #   groups:
+  #     small:
+  #       update-types: [minor, patch]

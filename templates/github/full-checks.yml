@@ -1,0 +1,22 @@
+# The repo's own checks. checks.yml starts them when a PR is ready and after a merge.
+name: full-checks
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Replace this step with the repo's check command. It fails until you do,
+      # so an empty job never looks like a pass.
+      - run: |
+          echo "Set the check command in .github/workflows/full-checks.yml" >&2
+          exit 1

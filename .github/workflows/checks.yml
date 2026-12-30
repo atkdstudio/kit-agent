@@ -1,0 +1,57 @@
+# Checks for the kit itself. The template that other repos get is in templates/github/.
+name: checks
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install gitleaks
+        env:
+          VERSION: 8.30.1
+          SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        run: |
+          file="gitleaks_${VERSION}_linux_x64.tar.gz"
+          curl -sSfLO "https://github.com/gitleaks/gitleaks/releases/download/v${VERSION}/${file}"
+          echo "${SHA256}  ${file}" | sha256sum --check --strict
+          mkdir -p "$RUNNER_TEMP/bin"
+          tar -xzf "$file" -C "$RUNNER_TEMP/bin" gitleaks
+          rm "$file"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      # gitleaks exits 0 even when git fails and nothing was scanned.
+      - name: Scan history
+        shell: bash
+        run: |
+          gitleaks git --redact --no-banner --no-color . 2>&1 | tee "$RUNNER_TEMP/scan.log"
+          if grep -qE ' ERR |(^|[^0-9])0 commits scanned' "$RUNNER_TEMP/scan.log"; then
+            echo "::error::The history was not scanned. Read the log above."
+            exit 1
+          fi
+
+  # Quick enough to run on drafts too, so it is never skipped on its own.
+  test:
+    needs: secrets
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: tests/install_test.sh
